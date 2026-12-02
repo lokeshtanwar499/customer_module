@@ -1,0 +1,46 @@
+﻿PROJECT: Customer Management Demo
+
+PURPOSE
+A basic salon customer module with a React frontend and Django REST Framework backend.
+
+TECH STACK
+- Frontend: React + Vite
+- Backend: Django + Django REST Framework
+- Database: PostgreSQL
+
+BACKEND
+- customers/models.py: Customer database model and fields.
+- customers/serializers.py: Converts model data to/from JSON; validates name, phone, email, and duplicate phone.
+- customers/views.py: DRF generic API views for customer list/create and individual customer retrieve/update/delete; list view supports search and active/inactive filters.
+- customers/urls.py: Routes /customers/ to list/create and /customers/<id>/ to detail/update/delete.
+- mysite/urls.py: Includes the customers app routes.
+- customers/admin.py: Registers the customer model in Django Admin.
+- mysite/settings.py: Django apps, PostgreSQL, DRF pagination, and CORS settings.
+
+API ENDPOINTS
+- GET /customers/ — list customers
+- POST /customers/ — create customer
+- GET /customers/<id>/ — retrieve one customer
+- PUT /customers/<id>/ — update customer
+- PATCH /customers/<id>/ — partially update customer, including is_active
+- DELETE /customers/<id>/ — delete customer
+
+FRONTEND
+- customer-frontend/src/App.jsx: Customer list, search/status filter, add/edit modal, activate/deactivate, delete, and pagination UI.
+- customer-frontend/src/App.css: Styling and responsive layout.
+
+RUN LOCALLY
+Backend terminal:
+  cd D:\customer_management\mysite
+  ..\venv\Scripts\Activate.ps1
+  py manage.py runserver
+
+Frontend terminal:
+  cd D:\customer_management\customer-frontend
+  npm run dev
+
+Open the Vite URL shown in the frontend terminal, usually:
+  http://localhost:5173/
+
+GIT STATUS
+Git was initialized in D:\customer_management. A root .gitignore was created. Before pushing publicly, ensure database credentials and Django SECRET_KEY are not committed.
