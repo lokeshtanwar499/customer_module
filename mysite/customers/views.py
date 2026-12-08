@@ -9,6 +9,9 @@ from rest_framework.views import APIView
 
 from .models import Customers
 from .serializers import CustomersSerializer
+from io import BytesIO
+import xlsxwriter
+from django.http import Http404, HttpResponse
 
 
 class CustomersListCreateAPIView(APIView):
@@ -74,6 +77,81 @@ class CustomersListCreateAPIView(APIView):
             )
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class CustomersExportAPIView(APIView):
+    def get(self, request, format=None):
+        customers = list(Customers.objects.all().order_by("-created_at"))
+
+        output = BytesIO()
+        workbook = xlsxwriter.Workbook(output, {"in_memory": True})
+        worksheet = workbook.add_worksheet("Customers")
+
+        # Excel formatting
+        title_format = workbook.add_format({
+            "align": "center",
+            "bold": True,
+            "font_color": "blue",
+            "font_size": 16,
+        })
+        header_format = workbook.add_format({
+            "bold": True,
+            "font_color": "black",
+        })
+        total_format = workbook.add_format({"bold": True})
+
+        # Report title at the top
+        worksheet.set_column("A:I", 18)
+        worksheet.merge_range("A1:I1", "Customer Report", title_format)
+
+        # Column headings
+        headers = [
+            "ID", "Name", "Phone", "Email",
+            "Gender", "Date of Birth", "Active", "Created At", "Notes",
+        ]
+
+        for column, header in enumerate(headers):
+            worksheet.write(1, column, header, header_format)
+
+        # Customer data starts below the headings
+        for row, customer in enumerate(customers, start=2):
+            worksheet.write(row, 0, customer.id)
+            worksheet.write(row, 1, customer.name)
+            worksheet.write(row, 2, customer.phone)
+            worksheet.write(row, 3, customer.email or "")
+            worksheet.write(row, 4, customer.gender or "")
+            worksheet.write(row, 5, str(customer.date_of_birth or ""))
+            worksheet.write(row, 6, "Yes" if customer.is_active else "No")
+            worksheet.write(row, 7, str(customer.created_at))
+            worksheet.write(row, 8, customer.notes or "")
+
+        # Bold total customer count
+        total_row = len(customers) + 2
+        worksheet.write(total_row, 0, "Total Customers", total_format)
+        worksheet.write(total_row, 1, len(customers), total_format)
+
+        # Set readable column widths
+        worksheet.set_column("A:A", 8)
+        worksheet.set_column("B:C", 18)
+        worksheet.set_column("D:D", 28)
+        worksheet.set_column("E:G", 16)
+        worksheet.set_column("H:H", 24)
+        worksheet.set_column("I:I", 30)
+
+        workbook.close()
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type=(
+                "application/vnd.openxmlformats-officedocument."
+                "spreadsheetml.sheet"
+            ),
+        )
+        response["Content-Disposition"] = (
+            'attachment; filename="customers.xlsx"'
+        )
+        return response
 
 
 class CustomersDetailAPIView(APIView):
